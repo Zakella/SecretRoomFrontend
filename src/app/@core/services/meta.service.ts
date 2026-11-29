@@ -385,6 +385,16 @@ export class MetaService {
             "addressLocality": "Chișinău",
             "addressCountry": "MD"
           }
+        },
+        {
+          "@type": "Store",
+          "name": "Secret Room - Braus Mall",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Bulevardul Mircea cel Bătrân 13/3, Braus Mall",
+            "addressLocality": "Chișinău",
+            "addressCountry": "MD"
+          }
         }
       ]
     }, 'organization');

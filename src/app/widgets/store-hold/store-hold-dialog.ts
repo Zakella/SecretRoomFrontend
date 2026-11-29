@@ -7,7 +7,7 @@ import {TranslocoPipe} from '@ngneat/transloco';
 import {Language} from '../../@core/services/language';
 import {EMAIL_PATTERN, LATIN_NAME_PATTERN, MD_PHONE_PATTERN, NAME_MIN_LENGTH} from '../../@core/validators/validators';
 import {ProductPrice} from '../../shared/components/product/product-price/product-price';
-import {Store, STORES, storeByCode, StoreCode} from '../../shared/data/stores';
+import {HOLD_STORES, Store, storeByCode, StoreCode} from '../../shared/data/stores';
 import {
   formatChisinau, HOLD_EMAIL_MAX, HOLD_NAME_MAX, isHoldDisabled, StoreHoldApi, StoreHoldErrorText,
   storeHoldErrorText, StoreHoldStatus
@@ -54,7 +54,7 @@ export class StoreHoldDialog {
   private readonly api = inject(StoreHoldApi);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly lang = inject(Language).currentLanguage;
-  protected readonly stores: readonly Store[] = STORES;
+  protected readonly stores: readonly Store[] = HOLD_STORES;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     storeCode: ['' as StoreCode | '', Validators.required],

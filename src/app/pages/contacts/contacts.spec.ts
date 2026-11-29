@@ -30,8 +30,8 @@ describe('Contacts', () => {
   });
 
   describe('stores', () => {
-    it('should list three stores in order', () => {
-      expect(contacts.stores.map(s => s.id)).toEqual([1, 2, 3]);
+    it('should list four stores in order', () => {
+      expect(contacts.stores.map(s => s.id)).toEqual([1, 2, 3, 4]);
     });
 
     it('should keep Atrium unchanged', () => {
@@ -95,13 +95,49 @@ describe('Contacts', () => {
     });
   });
 
+  describe('Braus Mall (SR-350)', () => {
+    it('should describe the fourth store without a store hold code', () => {
+      const braus = contacts.stores[3];
+      expect(braus.name).toBe('Secret Room');
+      expect(braus.location).toBe('Braus Mall, bd. Mircea cel Bătrân 13/3, Ciocana, Chișinău, Moldova');
+      expect(braus.workTime).toBe('10:00 - 21:00');
+      expect(braus.contact).toBe('060099775');
+      expect(braus.latitude).toBe(47.047103);
+      expect(braus.longitude).toBe(28.889698);
+      expect(braus.layout).toBeUndefined();
+      expect(braus.code).toBeUndefined();
+    });
+
+    it('should show Victoria\'s Secret, Bath & Body Works and PINK', () => {
+      expect(contacts.stores[3].brands).toEqual([
+        {name: 'Victoria\'s Secret', descriptionKey: 'storeBrands.victoriasSecret'},
+        {name: 'Bath & Body Works', descriptionKey: 'storeBrands.bathAndBody'},
+        {name: 'PINK', descriptionKey: 'storeBrands.pink'},
+      ]);
+    });
+
+    it('should have one landscape collage photo that opens in the lightbox', () => {
+      const photos = contacts.stores[3].photos;
+      expect(photos).toEqual([{
+        desktop: '/stores/braus/braus-collage-desktop.jpg',
+        desktopWebp: '/stores/braus/braus-collage-desktop.webp',
+        mobile: '/stores/braus/braus-collage-mobile.jpg',
+        mobileWebp: '/stores/braus/braus-collage-mobile.webp',
+        landscape: true,
+      }]);
+      contacts.openLightbox(photos, 0);
+      expect(contacts.isLightboxOpen()).toBeTrue();
+      expect(contacts.activePhotos()).toEqual(photos);
+    });
+  });
+
   describe('ngOnInit', () => {
     it('should emit one LocalBusiness JSON-LD per store', () => {
       contacts.ngOnInit();
 
       const calls = metaService.setJsonLd.calls.allArgs();
       expect(calls.map(([, id]) => id)).toEqual([
-        'local-business-1', 'local-business-2', 'local-business-3',
+        'local-business-1', 'local-business-2', 'local-business-3', 'local-business-4',
       ]);
       for (const [data] of calls) {
         expect((data as Record<string, unknown>)['@type']).toBe('LocalBusiness');
