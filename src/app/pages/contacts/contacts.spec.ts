@@ -34,6 +34,15 @@ describe('Contacts', () => {
       expect(contacts.stores.map(s => s.id)).toEqual([1, 2, 3, 4]);
     });
 
+    it('should show per-store work hours (SR-350)', () => {
+      expect(contacts.stores.map(s => s.workTime)).toEqual([
+        '10:00 - 21:00', // Atrium
+        '09:00 - 20:00', // Eminescu
+        '10:00 - 21:00', // Secret Angel
+        '10:00 - 22:00', // Braus Mall
+      ]);
+    });
+
     it('should keep Atrium unchanged', () => {
       const atrium = contacts.stores[0];
       expect(atrium.name).toBe('Secret Room');
@@ -100,7 +109,7 @@ describe('Contacts', () => {
       const braus = contacts.stores[3];
       expect(braus.name).toBe('Secret Room');
       expect(braus.location).toBe('Braus Mall, bd. Mircea cel Bătrân 13/3, Ciocana, Chișinău, Moldova');
-      expect(braus.workTime).toBe('10:00 - 21:00');
+      expect(braus.workTime).toBe('10:00 - 22:00');
       expect(braus.contact).toBe('060099775');
       expect(braus.latitude).toBe(47.047103);
       expect(braus.longitude).toBe(28.889698);

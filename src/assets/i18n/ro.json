@@ -634,7 +634,7 @@
     "latinHint": "Prenumele și numele cu litere latine: după ele vă găsim în magazin.",
     "emailLabel": "Email (opțional)",
     "emailHint": "Vă trimitem un email când magazinul confirmă sau respinge cererea.",
-    "hint": "Magazinul verifică stocul și confirmă în decurs de o oră în timpul programului (10:00–21:00). După confirmare, produsul vă așteaptă 24 de ore. Plata se face în magazin.",
+    "hint": "Magazinul verifică stocul și confirmă în decurs de o oră în timpul programului magazinului. După confirmare, produsul vă așteaptă 24 de ore. Plata se face în magazin.",
     "submit": "Rezervă",
     "sending": "Se trimite…",
     "number": "Numărul cererii",
@@ -673,7 +673,7 @@
     "status": {
       "PENDING": {
         "title": "Așteaptă confirmarea magazinului",
-        "text": "Magazinul verifică stocul și confirmă cererea în decurs de o oră în timpul programului (10:00–21:00).",
+        "text": "Magazinul verifică stocul și confirmă cererea în decurs de o oră în timpul programului magazinului.",
         "textUntil": "Magazinul verifică stocul și confirmă cererea până la {{time}}."
       },
       "CONFIRMED": {

@@ -92,7 +92,7 @@ describe('StoreHoldDialog (SR-223)', () => {
     expect(qa('.hold-store').some(x => x.textContent?.includes('Braus'))).toBeFalse();
     expect(qa('.hold-store input').map(i => i.id)).toEqual(['hold-store-atrium', 'hold-store-eminescu', 'hold-store-secret-angel']);
     expect(stores[1].textContent).toContain('str. Eminescu 56');
-    expect(stores[1].textContent).toContain('10:00 - 21:00');
+    expect(stores[1].textContent).toContain('09:00 - 20:00');
     expect(text()).toContain('storeHold.hint');
   });
 
