@@ -477,6 +477,7 @@
   "NextPhoto": "Fotografia următoare",
   "storeBrands": {
     "title": "Branduri în magazin",
+    "victoriasSecret": "Brand american de lenjerie și frumusețe: sutiene, chiloți, pijamale, spray-uri de corp și parfumuri.",
     "bathAndBody": "Brand american de arome pentru corp și casă: spray-uri, loțiuni și creme de corp, geluri de duș și lumânări parfumate.",
     "kikoMilano": "Brand italian de cosmetice din Milano: produse de machiaj și de îngrijire pentru fiecare zi.",
     "nayomi": "Brand din Emiratele Arabe Unite: lenjerie, pijamale și haine de casă — comode și feminine, pentru acasă și pentru somn.",
@@ -633,7 +634,7 @@
     "latinHint": "Prenumele și numele cu litere latine: după ele vă găsim în magazin.",
     "emailLabel": "Email (opțional)",
     "emailHint": "Vă trimitem un email când magazinul confirmă sau respinge cererea.",
-    "hint": "Magazinul verifică stocul și confirmă în decurs de o oră în timpul programului (10:00–21:00). După confirmare, produsul vă așteaptă 24 de ore. Plata se face în magazin.",
+    "hint": "Magazinul verifică stocul și confirmă în decurs de o oră în timpul programului magazinului. După confirmare, produsul vă așteaptă 24 de ore. Plata se face în magazin.",
     "submit": "Rezervă",
     "sending": "Se trimite…",
     "number": "Numărul cererii",
@@ -672,7 +673,7 @@
     "status": {
       "PENDING": {
         "title": "Așteaptă confirmarea magazinului",
-        "text": "Magazinul verifică stocul și confirmă cererea în decurs de o oră în timpul programului (10:00–21:00).",
+        "text": "Magazinul verifică stocul și confirmă cererea în decurs de o oră în timpul programului magazinului.",
         "textUntil": "Magazinul verifică stocul și confirmă cererea până la {{time}}."
       },
       "CONFIRMED": {

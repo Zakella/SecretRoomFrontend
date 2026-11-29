@@ -111,7 +111,7 @@ describe('i18n dictionaries', () => {
       expect(flat['storeHold.createdAt']).toContain('{{time}}');
       expect(flat['storeHold.errors.limitReached']).toContain('{{max}}');
       expect(flat['storeHold.validation.nameMax']).toContain('{{max}}');
-      expect(flat['storeHold.hint']).toContain('10:00–21:00');
+      expect(flat['storeHold.hint']).not.toMatch(/\d{2}:\d{2}/);
     }
   });
 

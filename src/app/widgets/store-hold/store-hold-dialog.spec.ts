@@ -88,9 +88,11 @@ describe('StoreHoldDialog (SR-223)', () => {
     expect(text()).toContain('75B');
     const stores = qa('.hold-store');
     expect(stores.length).toBe(3);
+    // SR-350: Braus Mall does not take part in store hold.
+    expect(qa('.hold-store').some(x => x.textContent?.includes('Braus'))).toBeFalse();
     expect(qa('.hold-store input').map(i => i.id)).toEqual(['hold-store-atrium', 'hold-store-eminescu', 'hold-store-secret-angel']);
     expect(stores[1].textContent).toContain('str. Eminescu 56');
-    expect(stores[1].textContent).toContain('10:00 - 21:00');
+    expect(stores[1].textContent).toContain('09:00 - 20:00');
     expect(text()).toContain('storeHold.hint');
   });
 

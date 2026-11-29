@@ -19,7 +19,8 @@ export type StoreCode = 'atrium' | 'eminescu' | 'secret-angel';
 
 export interface Store {
   id: number;
-  code: StoreCode;
+  /** Only stores that take part in store hold have a code; Braus Mall does not. */
+  code?: StoreCode;
   name: string;
   location: string;
   imgUrl: string;
@@ -72,7 +73,7 @@ export const STORES: readonly Store[] = [
     name: 'Secret Room',
     imgUrl: 'https://cosmeticshop.md/content/userfiles/images/cosmetic%20shop%20store-min.webp',
     location: 'str. Eminescu 56, Chișinău, Moldova',
-    workTime:  '10:00 - 21:00',
+    workTime:  '09:00 - 20:00',
     contact: '060099775',
     latitude: 47.0211404,
     longitude: 28.8360804,
@@ -107,9 +108,38 @@ export const STORES: readonly Store[] = [
       { name: 'PINK', descriptionKey: 'storeBrands.pink' },
     ]
   },
+  {
+    id: 4,
+    name: 'Secret Room',
+    imgUrl: 'https://secretroom.md/stores/braus/braus-collage-desktop.jpg',
+    location: 'Braus Mall, bd. Mircea cel Bătrân 13/3, Ciocana, Chișinău, Moldova',
+    workTime: '10:00 - 22:00',
+    contact: '060099775',
+    latitude: 47.047103,
+    longitude: 28.889698,
+    isNew: true,
+    photos: [
+      {
+        desktop: '/stores/braus/braus-collage-desktop.jpg',
+        desktopWebp: '/stores/braus/braus-collage-desktop.webp',
+        mobile: '/stores/braus/braus-collage-mobile.jpg',
+        mobileWebp: '/stores/braus/braus-collage-mobile.webp',
+        landscape: true,
+      }
+    ],
+    brands: [
+      { name: 'Victoria\'s Secret', descriptionKey: 'storeBrands.victoriasSecret' },
+      { name: 'Bath & Body Works', descriptionKey: 'storeBrands.bathAndBody' },
+      { name: 'PINK', descriptionKey: 'storeBrands.pink' },
+    ]
+  },
 ];
+
+/** Stores that accept store hold (have an API code), in display order. */
+export const HOLD_STORES: readonly (Store & {code: StoreCode})[] =
+  STORES.filter((s): s is Store & {code: StoreCode} => s.code !== undefined);
 
 /** Store by its store hold code. */
 export function storeByCode(code: string | null | undefined): Store | undefined {
-  return STORES.find(s => s.code === code);
+  return HOLD_STORES.find(s => s.code === code);
 }
