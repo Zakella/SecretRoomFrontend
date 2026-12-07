@@ -4,13 +4,15 @@ import {
   ChangeDetectorRef,
   Component,
   effect,
+  ElementRef,
   HostListener,
   inject,
   Injector,
   OnDestroy,
   OnInit,
   PLATFORM_ID,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
 import {isPlatformBrowser, NgTemplateOutlet} from '@angular/common';
 import {FadeUp} from '../../@core/directives/fade-up';
@@ -168,6 +170,11 @@ export class Checkout implements OnInit, OnDestroy {
   unavailable = signal<UnavailableProduct[]>([]);
   /** SR-245: set while the buyer has to confirm the new server sum (409 PRICE_CHANGED). */
   priceChanged = signal<PriceChange | null>(null);
+  /** SR-362: on phones the order summary is folded into one line above the form until the buyer opens it. */
+  summaryOpen = signal(false);
+
+  /** SR-362: top of the open step (page title, step indicator, section title) — the target of the step scroll. */
+  private readonly stepTop = viewChild<ElementRef<HTMLElement>>('stepTop');
 
   private fb = inject(FormBuilder);
   private meta = inject(Meta);
@@ -405,7 +412,36 @@ export class Checkout implements OnInit, OnDestroy {
       this.loadShippingOptions();
     }
 
+    const changed = this.step !== step;
     this.step = step;
+    if (changed) this.scrollToStepTop();
+  }
+
+  /**
+   * SR-362: the next step is shorter — on a phone the buyer would be left looking at the footer. Brings the top of
+   * the step into view, only when it is not already fully visible (the fixed header is its scroll-margin-top).
+   */
+  private scrollToStepTop(): void {
+    this.cdr.markForCheck();
+    if (!isPlatformBrowser(this.platformId)) return;
+    afterNextRender(() => {
+      const el = this.stepTop()?.nativeElement;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const headerOffset = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (rect.top >= headerOffset && rect.bottom <= window.innerHeight) return;
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block: 'start'});
+    }, {injector: this.injector});
+  }
+
+  toggleSummary(): void {
+    this.summaryOpen.update(open => !open);
+  }
+
+  /** Items the server refused are marked in the summary — it stays open while there are any. */
+  isSummaryExpanded(): boolean {
+    return this.summaryOpen() || this.hasUnavailableItems();
   }
 
   private isInformationValid(): boolean {
