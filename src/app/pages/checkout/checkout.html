@@ -1,7 +1,7 @@
 <div class="checkout-page" appFadeUp>
   <div class="checkout-container">
     <div class="checkout-form">
-      <h1 class="checkout-title">{{ 'Checkout' | transloco }}</h1>
+      <h1 class="checkout-title" #stepTop>{{ 'Checkout' | transloco }}</h1>
       <div class="steps">
         <span
           [class.active]="step === 'information'"
@@ -393,8 +393,20 @@
 
     <!-- Right: Order Summary -->
     <div class="order-summary" [class.order-summary--static]="cartItems.length > staticItemsThreshold">
+      <!-- SR-362: phones only — the summary folds into this line so the form starts on the first screen -->
+      <button
+        type="button"
+        class="summary-toggle"
+        aria-controls="order-summary-body"
+        [attr.aria-expanded]="isSummaryExpanded()"
+        (click)="toggleSummary()">
+        <span class="summary-toggle-title">{{ 'Your Order' | transloco }} ({{ totalQuantity }})</span>
+        <span class="summary-toggle-total">{{ grandTotal }} MDL</span>
+        <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+      </button>
       <h3 class="summary-title">{{ 'Your Order' | transloco }}</h3>
 
+      <div class="summary-body" id="order-summary-body" [class.summary-body--open]="isSummaryExpanded()">
       <div class="cart-items" [class.cart-items--many]="cartItems.length > manyItemsThreshold">
         @for (item of cartItems; track $index; let i = $index) {
           <div class="cart-item" [class.cart-item--unavailable]="isUnavailable(item)">
@@ -482,6 +494,7 @@
           <span>{{ 'Total' | transloco }}</span>
           <span>{{ grandTotal }} MDL</span>
         </div>
+      </div>
       </div>
     </div>
   </div>

@@ -978,3 +978,164 @@ describe('Checkout PRICE_CHANGED (SR-245)', () => {
     expect(navigate).toHaveBeenCalledWith(['/', 'ru', 'order-success', 'tn-9']);
   });
 });
+
+describe('Checkout step scroll and folded summary on phones (SR-362)', () => {
+  let fixture: ComponentFixture<Checkout>;
+  let comp: Checkout;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const top = () => el().querySelector<HTMLElement>('.checkout-title')!;
+  const INFO = {email: 'a@b.md', name: 'Ion', lastname: 'Pop', address: 'Str 1', city: 'Chisinau', zip: '2001', phone: '069123456'};
+  const OPTION = {id: '1', freeShippingFrom: 0, cost: 0, expectedDeliveryFrom: 1, expectedDeliveryTo: 3, onlinePaymentAvailable: false, cashOnDeliveryAvailable: true} as unknown as ShippingOption;
+
+  async function setup(platformId: 'browser' | 'server' = 'browser') {
+    const items$ = new BehaviorSubject<CartItem[]>([new CartItem({id: '5', name: 'P 5', price: 10} as Product, 1)]);
+    const cart = {
+      cartItems: items$,
+      totalAmount: new BehaviorSubject<number>(10),
+      totalQuantity: new BehaviorSubject<number>(1),
+      cartModified: new BehaviorSubject<boolean>(false),
+      loadCartItemsFromStorage: () => items$.value,
+      computeCartTotals: noop,
+      deleteItemFromCart: noop,
+      getMaxStock: () => 10,
+      recalculateCartItem: noop,
+    };
+    await TestBed.configureTestingModule({
+      imports: [Checkout],
+      providers: [
+        provideRouter([]),
+        provideTransloco({config: {availableLangs: ['ru'], defaultLang: 'ru', prodMode: true}}),
+        MessageService,
+        {provide: PLATFORM_ID, useValue: platformId},
+        {provide: CartUi, useValue: cart},
+        {provide: Language, useValue: {currentLanguage: signal('ru'), setLanguage: noop}},
+        {provide: Shipping, useValue: {getShippingOptions: () => of([OPTION])}},
+        {provide: PurchaseService, useValue: {}},
+        {provide: ProductService, useValue: {getProductById: (id: string) => of({id} as Product)}},
+        {provide: GoogleAnalytics, useValue: {send: noop, trackBeginCheckout: noop}},
+        {provide: PendingPayment, useValue: pendingPaymentStub()},
+        {provide: CartPromo, useValue: cartPromoStub()},
+        {provide: SiteEvents, useValue: {reportOrderCreateFailure: noop}},
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(Checkout);
+    comp = fixture.componentInstance;
+    fixture.detectChanges();
+  }
+
+  /** The step top above the viewport, as after pressing "Continue" at the bottom of a long step on a phone. */
+  function scrolledPast(): jasmine.Spy {
+    spyOn(top(), 'getBoundingClientRect').and.returnValue({top: -600, bottom: -560} as DOMRect);
+    return spyOn(top(), 'scrollIntoView');
+  }
+
+  const render = () => {
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+  };
+
+  it('a step change scrolls the top of the step into view: to shipping, to payment and back', async () => {
+    await setup();
+    const scroll = scrolledPast();
+    comp.form.patchValue(INFO);
+
+    comp.goTo('shipping');
+    render();
+    expect(comp.step).toBe('shipping');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({block: 'start'}));
+
+    comp.selectShippingOption(OPTION);
+    comp.goTo('payment');
+    render();
+    expect(scroll).toHaveBeenCalledTimes(2);
+
+    comp.goTo('shipping');
+    render();
+    expect(scroll).toHaveBeenCalledTimes(3);
+  });
+
+  it('no scroll when validation keeps the buyer on the step; its fields are marked touched as before', async () => {
+    await setup();
+    const scroll = scrolledPast();
+
+    comp.goTo('shipping');
+    render();
+    expect(comp.step).toBe('information');
+    expect(comp.form.get('email')!.touched).toBeTrue();
+
+    comp.goTo('payment'); // no shipping option chosen
+    render();
+    expect(comp.step).toBe('information');
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('no scroll when the step does not change', async () => {
+    await setup();
+    const scroll = scrolledPast();
+    comp.goTo('information');
+    render();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('no scroll when the top of the step is already fully visible (desktop)', async () => {
+    await setup();
+    spyOn(top(), 'getBoundingClientRect').and.returnValue({top: 300, bottom: 340} as DOMRect);
+    const scroll = spyOn(top(), 'scrollIntoView');
+    comp.form.patchValue(INFO);
+    comp.goTo('shipping');
+    render();
+    expect(comp.step).toBe('shipping');
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('reduced motion: the step scroll jumps without animation', async () => {
+    await setup();
+    const scroll = scrolledPast();
+    spyOn(window, 'matchMedia').and.returnValue({matches: true} as MediaQueryList);
+    comp.form.patchValue(INFO);
+    comp.goTo('shipping');
+    render();
+    expect(scroll).toHaveBeenCalledOnceWith(jasmine.objectContaining({behavior: 'auto'}));
+  });
+
+  it('server render: a step change does not touch the DOM scroll and does not fail', async () => {
+    await setup('server');
+    const scroll = scrolledPast();
+    comp.form.patchValue(INFO);
+    expect(() => {
+      comp.goTo('shipping');
+      render();
+    }).not.toThrow();
+    expect(comp.step).toBe('shipping');
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('the summary line toggles the full summary (aria-expanded), folded by default', async () => {
+    await setup();
+    const toggle = el().querySelector<HTMLButtonElement>('.summary-toggle')!;
+    const body = el().querySelector<HTMLElement>('#order-summary-body')!;
+    expect(toggle.getAttribute('aria-controls')).toBe('order-summary-body');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(body.classList).not.toContain('summary-body--open');
+    expect(toggle.textContent).toContain('(1)');
+    expect(toggle.textContent).toContain('10 MDL');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(body.classList).toContain('summary-body--open');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('the summary stays open while it marks items the server refused', async () => {
+    await setup();
+    comp.unavailable.set([{appId: '5', variantAppId: null, productName: 'P 5'}]);
+    render();
+    expect(el().querySelector('.summary-toggle')!.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('#order-summary-body')!.classList).toContain('summary-body--open');
+  });
+});

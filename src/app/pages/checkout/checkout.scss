@@ -1,11 +1,15 @@
 @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+// SR-362: the fixed headers the step scroll and the page top keep clear of (mobile header: 60px, below 768px)
+$desktop-header-offset: 140px;
+$mobile-header-offset: calc(60px + 1.25rem);
+
 .checkout-page { min-height: 100vh; background: linear-gradient(180deg, var(--bg-cream), var(--bg-ivory)); padding: 200px 20px 60px; }
 .checkout-container { display: flex; gap: 50px; max-width: 1200px; margin: 0 auto; }
 
 .checkout-form { flex: 1 1 60%; max-width: 680px;
-  .checkout-title { font-family: var(--font-title), serif; font-size: 2.2rem; font-weight: 600; color: var(--text-heading); margin-bottom: 2rem; }
+  .checkout-title { font-family: var(--font-title), serif; font-size: 2.2rem; font-weight: 600; color: var(--text-heading); margin-bottom: 2rem; scroll-margin-top: $desktop-header-offset; }
 }
 
 .steps { display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(var(--accent-bronze-rgb), .15);
@@ -217,6 +221,7 @@
 
 .order-summary { flex: 1 1 35%; max-width: 400px; background: var(--bg-white); border: 1px solid rgba(var(--accent-bronze-rgb), .15); border-radius: 16px; padding: 1.75rem; height: fit-content; position: sticky; top: 180px;
   &--static { position: static; }
+  .summary-toggle { display: none; }
   .summary-title { font-family: var(--font-title), serif; font-size: 1.15rem; font-weight: 600; color: var(--text-heading); margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(var(--accent-bronze-rgb), .15); }
 }
 
@@ -333,7 +338,27 @@
 }
 
 @media (max-width: 1024px) { .checkout-container { flex-direction: column; } .checkout-form { max-width: 100%; } .order-summary { max-width: 100%; position: static; order: -1; margin-bottom: 2rem; } }
-@media (max-width: 600px) { .checkout-page { padding: 180px 15px 40px; } .steps { flex-wrap: wrap; .step-divider { display: none; } } .form-row { flex-direction: column; gap: 0; } .step-navigation { flex-direction: column; .btn-back { order: 2; } .btn-continue, .btn-submit { width: 100%; justify-content: center; margin-left: 0; } } }
+@media (max-width: 767px) {
+  .checkout-page { padding-top: $mobile-header-offset; }
+  .checkout-container { gap: 1rem; }
+  .checkout-form .checkout-title { scroll-margin-top: $mobile-header-offset; }
+  // SR-362: one line "Your Order (N) · total ▾" above the form; the full summary opens on tap
+  .order-summary { padding: 0; margin-bottom: 0;
+    .summary-title { display: none; }
+    .summary-toggle { display: flex; align-items: center; gap: .75rem; width: 100%; padding: 1rem 1.25rem; font: inherit; text-align: left; color: var(--text-heading); background: none; border: none; border-radius: 16px; cursor: pointer;
+      &:focus-visible { outline: 2px solid var(--accent-bronze); outline-offset: -2px; }
+      .summary-toggle-title { font-family: var(--font-title), serif; font-size: 1.05rem; font-weight: 600; }
+      .summary-toggle-total { margin-left: auto; font-weight: 600; color: var(--text-brown); white-space: nowrap; }
+      i { font-size: 1.25rem; color: var(--accent-bronze); transition: transform .2s ease; }
+      &[aria-expanded="true"] i { transform: rotate(180deg); }
+    }
+  }
+  .summary-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid rgba(var(--accent-bronze-rgb), .15);
+    &:not(.summary-body--open) { display: none; }
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) { .order-summary .summary-toggle i { transition: none; } }
+@media (max-width: 600px) { .checkout-page { padding: $mobile-header-offset 15px 40px; } .steps { flex-wrap: wrap; .step-divider { display: none; } } .form-row { flex-direction: column; gap: 0; } .step-navigation { flex-direction: column; .btn-back { order: 2; } .btn-continue, .btn-submit { width: 100%; justify-content: center; margin-left: 0; } } }
 
 .cart-item--unavailable { opacity: .65; outline: 1px solid var(--danger-outline); outline-offset: -1px; }
 .price-changed { align-items: flex-start;
