@@ -1,0 +1,16 @@
+// SR-382: full-viewport snow layer. position: fixed — out of the layout flow, so no CLS; pointer-events: none —
+// every click goes through to the page. z-index 980: above the page content, but below the chat (990/999),
+// the header and the cart drawer (1000), "added to cart" (1050), PrimeNG modals (1100+), toasts and the cookie
+// banner (9999) — the snow never covers anything the visitor has to read or press.
+:host {
+  display: contents;
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 980;
+}
