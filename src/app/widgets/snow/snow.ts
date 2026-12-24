@@ -17,6 +17,10 @@ import {DOCUMENT, isPlatformBrowser} from '@angular/common';
 import {NavigationEnd, Router} from '@angular/router';
 import {filter, Subscription} from 'rxjs';
 import {isSnowHiddenOnUrl, isSnowSeason, snowflakeCount} from './snow-season';
+import {
+  createFlake, fitFlakeSize, Flake, flakeDrawX, layerCounts, resetFlake, Rng, SNOW_LAYERS, stepFlake, windAt,
+} from './snow-physics';
+import {renderSprites} from './snow-sprites';
 
 /** Current time for the season check. Tests replace it to move "today". */
 export const SNOW_CLOCK = new InjectionToken<() => Date>('SNOW_CLOCK', {
@@ -29,49 +33,17 @@ const MAX_DPR = 2;
 /** After a pause (background tab, debugger) the flakes continue from where they were instead of jumping. */
 const MAX_DT_S = 0.05;
 const RESIZE_THROTTLE_MS = 150;
-/** Light site background (#FAF8F5, white cards): pure white flakes vanish, so the fill is a pale ice blue with a grey-blue outline. */
-const FLAKE_FILL = '#d6e3f5';
-const FLAKE_STROKE = 'rgba(125, 150, 190, 0.55)';
-const FLAKE_STROKE_WIDTH = 0.75;
+/** The wind starts somewhere along its cycle, so two visits do not begin with the same gust. */
+const WIND_START_SPAN_S = 120;
 
-interface Flake {
-  /** Centre line of the sway. */
-  x: number;
-  y: number;
-  r: number;
-  /** Fall speed, px/s. */
-  speed: number;
-  /** Sway amplitude, px. */
-  sway: number;
-  /** Sway phase, rad, and its speed, rad/s. */
-  phase: number;
-  freq: number;
-  alpha: number;
-}
-
-function rand(min: number, max: number): number {
-  return min + Math.random() * (max - min);
-}
-
-function newFlake(width: number, height: number, anywhere: boolean): Flake {
-  const r = rand(2, 4);
-  return {
-    x: rand(0, width),
-    y: anywhere ? rand(0, height) : -r - rand(0, 40),
-    r,
-    // bigger flakes fall a bit faster — gives depth without blur
-    speed: rand(18, 30) + r * 8,
-    sway: rand(8, 26),
-    phase: rand(0, Math.PI * 2),
-    freq: rand(0.4, 1.2),
-    alpha: rand(0.7, 0.95),
-  };
-}
+const random: Rng = Math.random;
 
 /**
  * SR-382: New Year snow over every page of the site until the end of the season (see snow-season.ts).
- * Browser only, started after hydration; the server markup has no trace of it. Off on checkout and for visitors
- * who asked the system for reduced motion.
+ * Three depth layers (far dots, mid flakes, near flakes and rotating crystals), per-flake sway, a slowly changing
+ * wind with parallax. The shapes are described in snow-shapes.ts and pre-rendered once (snow-sprites.ts), the motion
+ * lives in pure functions (snow-physics.ts). Browser only, started after hydration; the server markup has no trace
+ * of it. Off on checkout and for visitors who asked the system for reduced motion.
  */
 @Component({
   selector: 'app-snow',
@@ -98,12 +70,18 @@ export class Snow {
   private canvas: HTMLCanvasElement | null = null;
   private ctx: CanvasRenderingContext2D | null = null;
   private flakes: Flake[] = [];
+  private sprites: HTMLCanvasElement[] = [];
+  private spriteDpr = 0;
   private width = 0;
   private height = 0;
+  private dpr = 1;
+  private windTime = 0;
   private frame: number | null = null;
   private lastTime: number | null = null;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
   private teardown: (() => void) | null = null;
+  /** One callback for every frame: no closure is allocated per frame. */
+  private readonly onFrame = (time: number) => this.tick(time);
 
   constructor() {
     // canvas exists exactly while active() is true: start on appearance, stop on removal
@@ -166,6 +144,7 @@ export class Snow {
     this.canvas = canvas;
     this.ctx = ctx;
     this.flakes = [];
+    this.windTime = random() * WIND_START_SPAN_S;
     this.fit();
     this.resume();
   }
@@ -175,6 +154,8 @@ export class Snow {
     this.canvas = null;
     this.ctx = null;
     this.flakes = [];
+    this.sprites = [];
+    this.spriteDpr = 0;
   }
 
   private resume(): void {
@@ -183,7 +164,7 @@ export class Snow {
     if (!view) return;
     this.lastTime = null;
     this.zone.runOutsideAngular(() => {
-      this.frame = view.requestAnimationFrame(t => this.tick(t));
+      this.frame = view.requestAnimationFrame(this.onFrame);
     });
   }
 
@@ -206,7 +187,7 @@ export class Snow {
     }, RESIZE_THROTTLE_MS);
   }
 
-  /** Matches the canvas backing store to the viewport and the flake count to its size. */
+  /** Matches the canvas backing store to the viewport, the sprites to its pixel ratio and the flakes to its size. */
   private fit(): void {
     const view = this.document.defaultView;
     if (!this.canvas || !this.ctx || !view) return;
@@ -216,15 +197,38 @@ export class Snow {
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // sprites are rendered at the largest flake size and scaled down: keep thin crystal lines from aliasing
+    // (resizing the canvas resets this state, so it is set here and not once)
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
     this.width = width;
     this.height = height;
-
-    const count = snowflakeCount(width, height);
-    if (this.flakes.length > count) this.flakes.length = count;
-    while (this.flakes.length < count) this.flakes.push(newFlake(width, height, true));
-    for (const flake of this.flakes) {
-      if (flake.x > width) flake.x = rand(0, width);
+    this.dpr = dpr;
+    if (this.spriteDpr !== dpr) {
+      this.sprites = renderSprites(this.document, dpr);
+      this.spriteDpr = dpr;
     }
+
+    // keep the flakes already in the air, layer by layer; the array stays ordered far → near (= draw order).
+    // The width decides phone or desktop for both the count and the near flake size.
+    const counts = layerCounts(snowflakeCount(width, height));
+    const flakes: Flake[] = [];
+    for (let layer = 0; layer < SNOW_LAYERS.length; layer++) {
+      let kept = 0;
+      for (const flake of this.flakes) {
+        if (flake.layer !== layer || kept >= counts[layer]) continue;
+        if (flake.x > width) flake.x = random() * width;
+        fitFlakeSize(flake, width, random);
+        flakes.push(flake);
+        kept++;
+      }
+      for (; kept < counts[layer]; kept++) {
+        const flake = createFlake();
+        resetFlake(flake, layer, width, height, true, random);
+        flakes.push(flake);
+      }
+    }
+    this.flakes = flakes;
   }
 
   private tick(time: number): void {
@@ -234,28 +238,31 @@ export class Snow {
     if (!ctx || !view) return;
     const dt = this.lastTime === null ? 0 : Math.min(Math.max((time - this.lastTime) / 1000, 0), MAX_DT_S);
     this.lastTime = time;
+    this.windTime += dt;
+    const wind = windAt(this.windTime);
 
-    const {width, height} = this;
+    const {width, height, dpr, flakes, sprites} = this;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = FLAKE_FILL;
-    ctx.strokeStyle = FLAKE_STROKE;
-    ctx.lineWidth = FLAKE_STROKE_WIDTH;
-    for (let i = 0; i < this.flakes.length; i++) {
-      let flake = this.flakes[i];
-      flake.y += flake.speed * dt;
-      flake.phase += flake.freq * dt;
-      if (flake.y - flake.r > height) {
-        flake = newFlake(width, height, false);
-        this.flakes[i] = flake;
-      }
+    for (const flake of flakes) {
+      stepFlake(flake, dt, wind, width, height, random);
+      const sprite = sprites[flake.sprite];
+      if (!sprite) continue;
+      const size = flake.drawSize;
+      const half = size / 2;
+      const x = flakeDrawX(flake);
       ctx.globalAlpha = flake.alpha;
-      ctx.beginPath();
-      ctx.arc(flake.x + Math.sin(flake.phase) * flake.sway, flake.y, flake.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (flake.stellar) {
+        const cos = Math.cos(flake.rot) * dpr;
+        const sin = Math.sin(flake.rot) * dpr;
+        ctx.setTransform(cos, sin, -sin, cos, x * dpr, flake.y * dpr);
+        ctx.drawImage(sprite, -half, -half, size, size);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      } else {
+        ctx.drawImage(sprite, x - half, flake.y - half, size, size);
+      }
     }
     ctx.globalAlpha = 1;
 
-    this.frame = view.requestAnimationFrame(t => this.tick(t));
+    this.frame = view.requestAnimationFrame(this.onFrame);
   }
 }

@@ -22,12 +22,15 @@ export function isSnowHiddenOnUrl(url: string): boolean {
   return segments[0] === 'checkout';
 }
 
-/** Phone (< 768 px): fewer flakes; desktop: more, both bounded so a huge screen does not cost more CPU. */
+/**
+ * Phone (< 768 px): fewer flakes; desktop: more, both bounded so a huge screen does not cost more CPU.
+ * Half of them are tiny far-layer dots (see snow-physics.ts), so the budget is a bit higher than for one layer.
+ */
 export const SNOW_MOBILE_BREAKPOINT = 768;
-const MOBILE_MIN = 30;
-const MOBILE_MAX = 40;
-const DESKTOP_MIN = 60;
-const DESKTOP_MAX = 90;
+const MOBILE_MIN = 36;
+const MOBILE_MAX = 48;
+const DESKTOP_MIN = 70;
+const DESKTOP_MAX = 110;
 /** Viewport area (px²) per flake. */
 const MOBILE_AREA_PER_FLAKE = 9_000;
 const DESKTOP_AREA_PER_FLAKE = 16_000;

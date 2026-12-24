@@ -71,6 +71,22 @@ describe('Snow widget (SR-382)', () => {
     expect(raf).toHaveBeenCalled();
   });
 
+  it('a frame only blits pre-rendered sprites: no blur filter, no shadow, no new canvases', async () => {
+    await setup();
+    const ctx = canvas()!.getContext('2d')!;
+    const frame = raf.calls.mostRecent().args[0] as FrameRequestCallback;
+    const drawImage = spyOn(CanvasRenderingContext2D.prototype, 'drawImage').and.callThrough();
+    const createElement = spyOn(document, 'createElement').and.callThrough();
+    frame(1000);
+    frame(1016);
+    frame(1033);
+    expect(drawImage).toHaveBeenCalled();
+    expect(createElement).not.toHaveBeenCalled();
+    expect(ctx.filter).toBe('none');
+    expect(ctx.shadowBlur).toBe(0);
+    expect(ctx.globalAlpha).toBe(1);
+  });
+
   it('the canvas does not take clicks and sits below the chat and the header', async () => {
     await setup();
     const style = getComputedStyle(canvas()!);
