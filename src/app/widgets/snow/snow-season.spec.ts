@@ -53,15 +53,20 @@ describe('snowflake count (SR-382)', () => {
     const phone = snowflakeCount(375, 812);
     const desktop = snowflakeCount(1440, 900);
     expect(phone).toBeLessThan(desktop);
-    expect(phone).toBeGreaterThanOrEqual(30);
-    expect(phone).toBeLessThanOrEqual(40);
-    expect(desktop).toBeGreaterThanOrEqual(60);
-    expect(desktop).toBeLessThanOrEqual(90);
+    expect(phone).toBeGreaterThanOrEqual(36);
+    expect(phone).toBeLessThanOrEqual(48);
+    expect(desktop).toBeGreaterThanOrEqual(70);
+    expect(desktop).toBeLessThanOrEqual(110);
+  });
+
+  it('never more than ~50 on a phone and ~120 on a desktop', () => {
+    expect(snowflakeCount(767, 4000)).toBeLessThanOrEqual(50);
+    expect(snowflakeCount(7680, 4320)).toBeLessThanOrEqual(120);
   });
 
   it('a huge screen is capped, a broken size falls back to the minimum', () => {
-    expect(snowflakeCount(5120, 2880)).toBe(90);
-    expect(snowflakeCount(0, 0)).toBe(30);
-    expect(snowflakeCount(Number.NaN, 800)).toBe(30);
+    expect(snowflakeCount(5120, 2880)).toBe(110);
+    expect(snowflakeCount(0, 0)).toBe(36);
+    expect(snowflakeCount(Number.NaN, 800)).toBe(36);
   });
 });
