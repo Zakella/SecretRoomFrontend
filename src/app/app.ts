@@ -10,12 +10,11 @@ import {MetaService} from './@core/services/meta.service';
 import {filter} from 'rxjs';
 import {SiteTracker} from './@core/api/site-tracker';
 import {Chat} from './widgets/chat/chat';
-import {Snow} from './widgets/snow/snow';
 
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Loader, Toast, CookieBanner, Snow, Chat],
+  imports: [RouterOutlet, Loader, Toast, CookieBanner, Chat],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
