@@ -4,9 +4,6 @@
 <app-cookie-banner/>
 @if (chatReady()) {
   @defer (on idle) {
-    <app-snow/>
-  }
-  @defer (on idle) {
     <app-chat/>
   }
 }
